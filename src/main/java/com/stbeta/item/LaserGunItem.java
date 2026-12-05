@@ -1,4 +1,5 @@
 package com.stbeta.item;
+
 import com.stbeta.client.*;
 import com.stbeta.init.ModSounds;
 import net.minecraft.client.Minecraft;
@@ -94,9 +95,16 @@ public class LaserGunItem extends Item implements GeoItem {
     }
     @Override public void registerControllers(AnimatableManager.ControllerRegistrar c) {
         c.add(new AnimationController<>(this, "controller", 2, s -> {
-            Player p = Minecraft.getInstance().player;
-            return s.setAndContinue(p != null && p.isUsingItem() && p.getUseItem().getItem() instanceof LaserGunItem ? SHOOT : IDLE);
+            // Sunucu tarafında çökme yaşanmaması için client kontrolü eklendi:
+            if (net.minecraft.client.Minecraft.getInstance().level != null) {
+                Player p = net.minecraft.client.Minecraft.getInstance().player;
+                if (p != null && p.isUsingItem() && p.getUseItem().getItem() instanceof LaserGunItem) {
+                    return s.setAndContinue(SHOOT);
+                }
+            }
+            return s.setAndContinue(IDLE);
         }));
     }
     @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return cache; }
 }
+

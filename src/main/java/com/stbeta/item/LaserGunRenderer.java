@@ -8,3 +8,4 @@ public class LaserGunRenderer extends GeoItemRenderer<LaserGunItem> {
         super(new LaserGunModel());
     }
 }
+
