@@ -35,12 +35,17 @@ public class LaserGunItem extends Item implements GeoItem {
 
     public LaserGunItem(Properties p) { super(p); SingletonGeoAnimatable.registerSyncedAnimatable(this); }
     @Override public boolean shouldCauseReequipAnimation(ItemStack o, ItemStack n, boolean slotChanged) { return slotChanged; }
-    @Override public void initializeClient(Consumer<IClientItemExtensions> c) {
-        c.accept(new IClientItemExtensions() {
-            @Override public HumanoidModel.ArmPose getArmPose(LivingEntity e, InteractionHand h, ItemStack s) { return ClientArmEvents.ZOMBIE_GUN_POSE; }
-            @Override public BlockEntityWithoutLevelRenderer getCustomRenderer() { if (renderer == null) renderer = new LaserGunRenderer(); return renderer; }
-        });
-    }
+@Override
+public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+    consumer.accept(new IClientItemExtensions() {
+        private final BlockEntityWithoutLevelRenderer renderer = new LaserGunRenderer();
+
+        @Override
+        public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+            return renderer;
+        }
+    });
+}
     @Override public int getUseDuration(ItemStack s) { return 72000; }
     @Override public UseAnim getUseAnimation(ItemStack s) { return UseAnim.NONE; }
     @Override public void inventoryTick(ItemStack s, Level l, Entity e, int slot, boolean sel) { if (l.isClientSide && e instanceof Player p) syncSounds(p); }
