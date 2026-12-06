@@ -1,14 +1,48 @@
 package com.stbeta.item;
 
 import com.stbeta.client.renderer.LaserGunRenderer;
+import com.stbeta.client.sound.LaserIdleSound;
+import com.stbeta.client.sound.LaserShootSound;
+import com.stbeta.init.ModSounds;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.UseAnim;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseFireBlock;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.AABB;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
+import software.bernie.geckolib.animatable.GeoItem;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.object.PlayState;
+import software.bernie.geckolib.util.GeckoLibUtil;
+
 import java.util.function.Consumer;
 
-public class LaserGunItem extends Item {
+public class LaserGunItem extends Item implements GeoItem {
+    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private BlockEntityWithoutLevelRenderer renderer;
+    @OnlyIn(Dist.CLIENT)
+    private static LaserShootSound shootSnd;
+    @OnlyIn(Dist.CLIENT)
+    private static LaserIdleSound idleSnd;
 
     public LaserGunItem(Properties properties) {
         super(properties);
@@ -17,6 +51,122 @@ public class LaserGunItem extends Item {
     @Override
     public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
         return false;
+    }
+
+    @Override
+    public int getUseDuration(ItemStack s) { return 72000; }
+
+    @Override
+    public UseAnim getUseAnimation(ItemStack s) { return UseAnim.NONE; }
+
+    @Override
+    public void inventoryTick(ItemStack s, Level l, Entity e, int slot, boolean sel) {
+        if (l.isClientSide && e instanceof Player p) syncSounds(p);
+    }
+
+    @OnlyIn(Dist.CLIENT)
+    private static void syncSounds(Player p) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != p) return;
+        boolean h = p.getMainHandItem().getItem() instanceof LaserGunItem || p.getOffhandItem().getItem() instanceof LaserGunItem;
+        boolean s = p.isUsingItem() && p.getUseItem().getItem() instanceof LaserGunItem;
+        if (s) {
+            if (shootSnd == null || shootSnd.isStopped()) {
+                shootSnd = new LaserShootSound(p);
+                mc.getSoundManager().play(shootSnd);
+            }
+        } else if (shootSnd != null) {
+            shootSnd.stopSound();
+            shootSnd = null;
+        }
+        if (h && !s) {
+            if (idleSnd == null || idleSnd.isStopped()) {
+                idleSnd = new LaserIdleSound(p);
+                mc.getSoundManager().play(idleSnd);
+            }
+        } else if (idleSnd != null) {
+            idleSnd.stopSound();
+            idleSnd = null;
+        }
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level l, Player p, InteractionHand h) {
+        if (l.isClientSide) {
+            p.playSound(ModSounds.LAZER_DOLDURMA.get(), 1.0F, 1.0F);
+            syncSounds(p);
+        }
+        p.startUsingItem(h);
+        return InteractionResultHolder.consume(p.getItemInHand(h));
+    }
+
+    @Override
+    public void onUseTick(Level l, LivingEntity e, ItemStack s, int rem) {
+        if (l.isClientSide) {
+            if (e instanceof Player p) syncSounds(p);
+            return;
+        }
+        if (!(e instanceof Player p)) return;
+        long now = l.getGameTime();
+        long lastExp = p.getPersistentData().getLong("st_beta_last_exp");
+        boolean canExplode = (now - lastExp >= 100L);
+        if (canExplode) p.getPersistentData().putLong("st_beta_last_exp", now);
+        boolean m = p.getMainHandItem().getItem() instanceof LaserGunItem;
+        boolean o = p.getOffhandItem().getItem() instanceof LaserGunItem;
+        if (m && o) {
+            fire(l, p, 0.35, canExplode);
+            fire(l, p, -0.35, false);
+        } else {
+            fire(l, p, o ? -0.35 : 0.35, canExplode);
+        }
+    }
+
+    private void fire(Level l, Player p, double off, boolean canExplode) {
+        Vec3 eye = p.getEyePosition();
+        Vec3 look = p.getLookAngle();
+        Vec3 right = p.getUpVector(1.0f).cross(look).normalize();
+        Vec3 start = eye.add(right.scale(off)).add(0, -0.2, 0);
+        Vec3 end = eye.add(look.scale(35.0));
+        BlockHitResult bh = l.clip(new ClipContext(eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, p));
+        Vec3 hit = bh.getType() != HitResult.Type.MISS ? bh.getLocation() : end;
+        EntityHitResult eh = ProjectileUtil.getEntityHitResult(
+            l, p, eye, hit,
+            p.getBoundingBox().expandTowards(look.scale(35.0)).inflate(1.0),
+            x -> !x.isSpectator() && x.isPickable() && x != p,
+            0.35F
+        );
+        boolean ok = bh.getType() != HitResult.Type.MISS;
+        if (eh != null && eye.distanceToSqr(eh.getLocation()) < eye.distanceToSqr(hit)) {
+            hit = eh.getLocation();
+            ok = true;
+            Entity t = eh.getEntity();
+            t.invulnerableTime = 0;
+            t.setSecondsOnFire(8);
+            t.hurt(l.damageSources().playerAttack(p), 6.0F);
+        }
+        if (l instanceof ServerLevel sl) {
+            int st = (int)(start.distanceTo(hit) * 2.0);
+            if (st < 1) st = 1;
+            for (int i = 1; i <= st; i++) {
+                Vec3 pt = start.lerp(hit, (double)i / st);
+                sl.sendParticles(ParticleTypes.FLAME, pt.x, pt.y, pt.z, 1, 0, 0, 0, 0);
+            }
+        }
+        if (ok && l instanceof ServerLevel sl) {
+            net.minecraft.core.BlockPos fp = net.minecraft.core.BlockPos.containing(hit);
+            if (l.isEmptyBlock(fp) && BaseFireBlock.canBePlacedAt(l, fp, p.getDirection())) {
+                l.setBlockAndUpdate(fp, BaseFireBlock.getState(l, fp));
+            }
+            if (canExplode) {
+                l.explode(p, hit.x, hit.y, hit.z, 1.5f, false, Level.ExplosionInteraction.NONE);
+                for (LivingEntity near : l.getEntitiesOfClass(LivingEntity.class, new AABB(hit, hit).inflate(4.0))) {
+                    if (near != p) {
+                        near.invulnerableTime = 0;
+                        near.hurt(l.damageSources().explosion(p, p), 35.0F);
+                    }
+                }
+            }
+        }
     }
 
     @Override
@@ -31,63 +181,15 @@ public class LaserGunItem extends Item {
             }
         });
     }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<>(this, "controller", 0, state -> PlayState.STOP));
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.cache;
+    }
 }
-    @Override public int getUseDuration(ItemStack s) { return 72000; }
-    @Override public UseAnim getUseAnimation(ItemStack s) { return UseAnim.NONE; }
-    @Override public void inventoryTick(ItemStack s, Level l, Entity e, int slot, boolean sel) { if (l.isClientSide && e instanceof Player p) syncSounds(p); }
-    @OnlyIn(Dist.CLIENT) private static void syncSounds(Player p) {
-        Minecraft mc = Minecraft.getInstance(); if (mc.player != p) return;
-        boolean h = p.getMainHandItem().getItem() instanceof LaserGunItem || p.getOffhandItem().getItem() instanceof LaserGunItem;
-        boolean s = p.isUsingItem() && p.getUseItem().getItem() instanceof LaserGunItem;
-        if (s) { if (shootSnd == null || shootSnd.isStopped()) { shootSnd = new LaserShootSound(p); mc.getSoundManager().play(shootSnd); } }
-        else if (shootSnd != null) { shootSnd.stopSound(); shootSnd = null; }
-        if (h && !s) { if (idleSnd == null || idleSnd.isStopped()) { idleSnd = new LaserIdleSound(p); mc.getSoundManager().play(idleSnd); } }
-        else if (idleSnd != null) { idleSnd.stopSound(); idleSnd = null; }
-    }
-    @Override public InteractionResultHolder<ItemStack> use(Level l, Player p, InteractionHand h) {
-        if (l.isClientSide) { p.playSound(ModSounds.LAZER_DOLDURMA.get(), 1.0F, 1.0F); syncSounds(p); }
-        else l.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.LAZER_DOLDURMA.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
-        p.startUsingItem(h); return InteractionResultHolder.consume(p.getItemInHand(h));
-    }
-    @Override public void onUseTick(Level l, LivingEntity e, ItemStack s, int rem) {
-        if (l.isClientSide) { if (e instanceof Player p) syncSounds(p); return; }
-        if (!(e instanceof Player p) || l.getGameTime() % 2 != 0) return;
-        long now = l.getGameTime(), lastExp = p.getPersistentData().getLong("st_beta_last_exp");
-        boolean canExplode = (now - lastExp >= 100L);
-        if (canExplode) p.getPersistentData().putLong("st_beta_last_exp", now);
-        boolean m = p.getMainHandItem().getItem() instanceof LaserGunItem, o = p.getOffhandItem().getItem() instanceof LaserGunItem;
-        if (m && o) { fire(l, p, 0.35, canExplode); fire(l, p, -0.35, false); } else fire(l, p, o ? -0.35 : 0.35, canExplode);
-    }
-    private void fire(Level l, Player p, double off, boolean canExplode) {
-        Vec3 eye = p.getEyePosition(1.0F), look = p.getLookAngle(), right = look.cross(new Vec3(0, 1, 0)).normalize();
-        Vec3 start = eye.add(right.scale(off)).add(0, -0.2, 0), end = eye.add(look.scale(35.0));
-        BlockHitResult bh = l.clip(new ClipContext(eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, p));
-        Vec3 hit = bh.getType() != HitResult.Type.MISS ? bh.getLocation() : end;
-        EntityHitResult eh = ProjectileUtil.getEntityHitResult(l, p, eye, hit, p.getBoundingBox().expandTowards(look.scale(35.0)).inflate(1.0), x -> !x.isSpectator() && x.isPickable() && x != p, 0.35F);
-        boolean ok = bh.getType() != HitResult.Type.MISS;
-        if (eh != null && eye.distanceToSqr(eh.getLocation()) < eye.distanceToSqr(hit)) {
-            hit = eh.getLocation(); ok = true; Entity t = eh.getEntity();
-            t.invulnerableTime = 0; t.setSecondsOnFire(8); t.hurt(l.damageSources().playerAttack(p), 6.0F);
-        }
-        if (l instanceof ServerLevel sl) {
-            int st = Math.min((int)(start.distanceTo(hit) * 4), 120);
-            for (int i = 1; i <= st; i++) { Vec3 pt = start.lerp(hit, (double)i/st); sl.sendParticles(ParticleTypes.FLAME, pt.x, pt.y, pt.z, 1, 0, 0, 0, 0); }
-        }
-        if (ok) {
-            BlockPos fp = BlockPos.containing(hit).above();
-            if (l.isEmptyBlock(fp) && BaseFireBlock.canBePlacedAt(l, fp, p.getDirection())) l.setBlockAndUpdate(fp, BaseFireBlock.getState(l, fp));
-            if (canExplode) {
-                l.explode(p, null, null, hit.x, hit.y, hit.z, 3.0F, true, Level.ExplosionInteraction.MOB);
-                for (LivingEntity near : l.getEntitiesOfClass(LivingEntity.class, new AABB(hit, hit).inflate(4.0))) {
-                    if (near != p) { near.invulnerableTime = 0; near.hurt(l.damageSources().explosion(p, p), 35.0F); }
-                }
-            }
-        }
-    }
-    @Override public void registerControllers(AnimatableManager.ControllerRegistrar c) {
-        c.add(new AnimationController<>(this, "controller", 2, s -> {
-            return s.setAndContinue(IDLE);
-        }));
-    }
-    @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return cache; }
-}
+

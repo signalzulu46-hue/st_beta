@@ -76,3 +76,8 @@ tasks.named('processResources', ProcessResources).configure {
 }
 
 jar.finalizedBy('reobfJar')
+
+tasks.withType(JavaCompile).configureEach {
+    options.fork = true
+    options.forkOptions.executable = "${System.getenv('JAVA_HOME')}/bin/javac"
+}
