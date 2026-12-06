@@ -1,8 +1,8 @@
 package com.stbeta.item;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
 
-import com.stbeta.client.renderer.LaserGunRenderer;
-import com.stbeta.client.sound.LaserIdleSound;
-import com.stbeta.client.sound.LaserShootSound;
+import com.stbeta.client.LaserIdleSound;
+import com.stbeta.client.LaserShootSound;
 import com.stbeta.init.ModSounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
@@ -175,7 +175,6 @@ public class LaserGunItem extends Item implements GeoItem {
             @Override
             public BlockEntityWithoutLevelRenderer getCustomRenderer() {
                 if (renderer == null) {
-                    renderer = new LaserGunRenderer();
                 }
                 return renderer;
             }
