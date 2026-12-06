@@ -1,50 +1,36 @@
 package com.stbeta.item;
 
-import com.stbeta.client.*;
-import com.stbeta.init.ModSounds;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.HumanoidModel;
+import com.stbeta.client.renderer.LaserGunRenderer;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.*;
-import net.minecraft.world.entity.*;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.ProjectileUtil;
-import net.minecraft.world.item.*;
-import net.minecraft.world.level.*;
-import net.minecraft.world.level.block.BaseFireBlock;
-import net.minecraft.world.phys.*;
-import net.minecraftforge.api.distmarker.*;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
-import software.bernie.geckolib.animatable.*;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.*;
-import software.bernie.geckolib.util.GeckoLibUtil;
 import java.util.function.Consumer;
 
-public class LaserGunItem extends Item implements GeoItem {
-    private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
-    private static final RawAnimation SHOOT = RawAnimation.begin().thenLoop("shoot");
-    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
-    private LaserGunRenderer renderer;
-    @OnlyIn(Dist.CLIENT) private static LaserIdleSound idleSnd;
-    @OnlyIn(Dist.CLIENT) private static LaserShootSound shootSnd;
+public class LaserGunItem extends Item {
+    private BlockEntityWithoutLevelRenderer renderer;
 
-    public LaserGunItem(Properties p) { super(p); SingletonGeoAnimatable.registerSyncedAnimatable(this); }
-    @Override public boolean shouldCauseReequipAnimation(ItemStack o, ItemStack n, boolean slotChanged) { return slotChanged; }
-@Override
-public void initializeClient(Consumer<IClientItemExtensions> consumer) {
-    consumer.accept(new IClientItemExtensions() {
-        private final BlockEntityWithoutLevelRenderer renderer = new LaserGunRenderer();
+    public LaserGunItem(Properties properties) {
+        super(properties);
+    }
 
-        @Override
-        public BlockEntityWithoutLevelRenderer getCustomRenderer() {
-            return renderer;
-        }
-    });
+    @Override
+    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+        return false;
+    }
+
+    @Override
+    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        consumer.accept(new IClientItemExtensions() {
+            @Override
+            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                if (renderer == null) {
+                    renderer = new LaserGunRenderer();
+                }
+                return renderer;
+            }
+        });
+    }
 }
     @Override public int getUseDuration(ItemStack s) { return 72000; }
     @Override public UseAnim getUseAnimation(ItemStack s) { return UseAnim.NONE; }

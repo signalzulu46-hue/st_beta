@@ -1,23 +1,20 @@
 package com.stbeta.client;
 
 import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.world.entity.HumanoidArm;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
+@Mod.EventBusSubscriber(modid = "st_beta", value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public class ClientArmEvents {
-    public static final HumanoidModel.ArmPose ZOMBIE_GUN_POSE = HumanoidModel.ArmPose.create(
-            "ST_BETA_ZOMBIE_GUN",
-            false,
-            (model, entity, arm) -> {
-                float pitch = (float) Math.toRadians(entity.getXRot()) - 1.5708F;
-                if (arm == HumanoidArm.RIGHT) {
-                    model.rightArm.xRot = pitch;
-                    model.rightArm.yRot = 0.0F;
-                    model.rightArm.zRot = 0.0F;
-                } else {
-                    model.leftArm.xRot = pitch;
-                    model.leftArm.yRot = 0.0F;
-                    model.leftArm.zRot = 0.0F;
-                }
-            }
-    );
+
+    // Çökme yarataneski ArmPose overrides kaldırıldı.
+    // GeckoLib kendi renderer yapısı üzerinden modeli güvenle çekecektir.
+
+    @SubscribeEvent
+    public static void onClientSetup(RegisterClientReloadListenersEvent event) {
+        // İstemci tarafı hazırlıkları
+    }
 }
+
