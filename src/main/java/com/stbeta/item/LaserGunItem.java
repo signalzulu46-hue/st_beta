@@ -174,8 +174,7 @@ public class LaserGunItem extends Item implements GeoItem {
         consumer.accept(new IClientItemExtensions() {
             @Override
             public BlockEntityWithoutLevelRenderer getCustomRenderer() {
-                if (renderer == null) {
-                }
+                if (renderer == null) renderer = new LaserGunRenderer();
                 return renderer;
             }
         });
@@ -183,7 +182,11 @@ public class LaserGunItem extends Item implements GeoItem {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "controller", 0, state -> PlayState.STOP));
+        controllers.add(new AnimationController<>(this, "controller", 2, state -> {
+            Player p = net.minecraft.client.Minecraft.getInstance().player;
+            boolean shooting = p != null && p.isUsingItem() && p.getUseItem().getItem() instanceof LaserGunItem;
+            return state.setAndContinue(software.bernie.geckolib.core.animation.RawAnimation.begin().thenLoop(shooting ? "shoot" : "idle"));
+        }));
     }
 
     @Override
