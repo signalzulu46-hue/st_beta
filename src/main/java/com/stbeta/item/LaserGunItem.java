@@ -1,10 +1,12 @@
 package com.stbeta.item;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 
+import com.stbeta.client.ClientArmEvents;
 import com.stbeta.client.LaserIdleSound;
 import com.stbeta.client.LaserShootSound;
 import com.stbeta.init.ModSounds;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -172,6 +174,11 @@ public class LaserGunItem extends Item implements GeoItem {
     @Override
     public void initializeClient(Consumer<IClientItemExtensions> consumer) {
         consumer.accept(new IClientItemExtensions() {
+            @Override
+            public HumanoidModel.ArmPose getArmPose(LivingEntity entity, InteractionHand hand, ItemStack stack) {
+                return ClientArmEvents.ZOMBIE_GUN_POSE;
+            }
+
             @Override
             public BlockEntityWithoutLevelRenderer getCustomRenderer() {
                 if (renderer == null) renderer = new LaserGunRenderer();
