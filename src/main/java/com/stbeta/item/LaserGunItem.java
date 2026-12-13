@@ -115,19 +115,21 @@ public class LaserGunItem extends Item implements GeoItem {
         if (canExplode) p.getPersistentData().putLong("st_beta_last_exp", now);
         boolean m = p.getMainHandItem().getItem() instanceof LaserGunItem;
         boolean o = p.getOffhandItem().getItem() instanceof LaserGunItem;
+        double mainOff = p.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT ? 0.35 : -0.35;
         if (m && o) {
-            fire(l, p, 0.35, canExplode);
-            fire(l, p, -0.35, false);
+            fire(l, p, mainOff, canExplode);
+            fire(l, p, -mainOff, false);
         } else {
-            fire(l, p, o ? -0.35 : 0.35, canExplode);
+            fire(l, p, o ? -mainOff : mainOff, canExplode);
         }
     }
 
     private void fire(Level l, Player p, double off, boolean canExplode) {
         Vec3 eye = p.getEyePosition();
         Vec3 look = p.getLookAngle();
-        Vec3 right = p.getUpVector(1.0f).cross(look).normalize();
-        Vec3 start = eye.add(right.scale(off)).add(0, -0.2, 0);
+        double yawRad = Math.toRadians(p.getYRot());
+        Vec3 right = new Vec3(-Math.cos(yawRad), 0.0, -Math.sin(yawRad));
+        Vec3 start = eye.add(right.scale(off)).add(look.scale(0.6)).add(0, -0.25, 0);
         Vec3 end = eye.add(look.scale(35.0));
         BlockHitResult bh = l.clip(new ClipContext(eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, p));
         Vec3 hit = bh.getType() != HitResult.Type.MISS ? bh.getLocation() : end;
