@@ -19,6 +19,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.phys.BlockHitResult;
@@ -40,6 +41,9 @@ import java.util.function.Consumer;
 
 public class LaserGunItem extends Item implements GeoItem {
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+    // Patlama ayarlari: alan = 1 TNT (guc 4.0), hasar = 15 TNT hasari
+    private static final float TNT_POWER = 4.0F;
+    private static final float TNT_DAMAGE_MULT = 15.0F;
     private BlockEntityWithoutLevelRenderer renderer;
     @OnlyIn(Dist.CLIENT)
     private static LaserShootSound shootSnd;
@@ -94,12 +98,18 @@ public class LaserGunItem extends Item implements GeoItem {
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level l, Player p, InteractionHand h) {
+        // Zaten kullaniliyorsa (iki silahta ikinci el) tekrar baslatma
+        if (!p.isUsingItem()) {
+            if (l.isClientSide) {
+                p.playSound(ModSounds.LAZER_DOLDURMA.get(), 1.0F, 1.0F);
+            }
+            p.startUsingItem(h);
+        }
         if (l.isClientSide) {
-            p.playSound(ModSounds.LAZER_DOLDURMA.get(), 1.0F, 1.0F);
             syncSounds(p);
         }
-        p.startUsingItem(h);
-        return InteractionResultHolder.consume(p.getItemInHand(h));
+        // consume yerine pass: consume, 1. bakista elin asagi inip cikmasina (itemUsed) sebep oluyordu
+        return InteractionResultHolder.pass(p.getItemInHand(h));
     }
 
     @Override
@@ -162,12 +172,16 @@ public class LaserGunItem extends Item implements GeoItem {
                 l.setBlockAndUpdate(fp, BaseFireBlock.getState(l, fp));
             }
             if (canExplode) {
-                l.explode(p, hit.x, hit.y, hit.z, 1.5f, false, Level.ExplosionInteraction.NONE);
-                for (LivingEntity near : l.getEntitiesOfClass(LivingEntity.class, new AABB(hit, hit).inflate(4.0))) {
-                    if (near != p) {
-                        near.invulnerableTime = 0;
-                        near.hurt(l.damageSources().explosion(p, p), 35.0F);
-                    }
+                l.explode(p, hit.x, hit.y, hit.z, TNT_POWER, false, Level.ExplosionInteraction.NONE);
+                double reach = TNT_POWER * 2.0;
+                for (LivingEntity near : l.getEntitiesOfClass(LivingEntity.class, new AABB(hit, hit).inflate(reach))) {
+                    if (near == p) continue;
+                    double d = Math.sqrt(near.distanceToSqr(hit)) / reach;
+                    if (d > 1.0) continue;
+                    double impact = (1.0 - d) * Explosion.getSeenPercent(hit, near);
+                    float tnt = (float) ((int) ((impact * impact + impact) / 2.0 * 7.0 * reach + 1.0));
+                    near.invulnerableTime = 0;
+                    near.hurt(l.damageSources().explosion(p, p), tnt * TNT_DAMAGE_MULT);
                 }
             }
         }
