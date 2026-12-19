@@ -10,9 +10,10 @@ displayName="ST beta"
 displayURL="https://github.com/signalzulu46-hue/st_beta"
 logoFile="logo.png"
 authors="SignalZulu"
-credits="GitHub: https://github.com/signalzulu46-hue/st_beta | YouTube: https://youtube.com/@signalzulu | Discord: https://discord.gg/3Qf8fadHY"
+credits="GitHub: https://github.com/signalzulu46-hue/st_beta | YouTube: https://youtube.com/@signalzulu | Discord: https://discord.gg/3Qf8fadHY | TikTok: https://www.tiktok.com/@gabriel_hell"
 description='''
 Mod daha gelistirme asamasindadir. Yeni haberler icin YouTube kanalina (https://youtube.com/@signalzulu) veya Discord sunucusuna (https://discord.gg/3Qf8fadHY) bakabilirsiniz.
+Kisa videolar icin TikTok hesabima bakabilirsiniz: https://www.tiktok.com/@gabriel_hell
 '''
 
 [[dependencies.st_beta]]
