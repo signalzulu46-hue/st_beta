@@ -41,9 +41,13 @@ import java.util.function.Consumer;
 
 public class LaserGunItem extends Item implements GeoItem {
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
-    // Patlama ayarlari: alan = 1 TNT (guc 4.0), hasar = 15 TNT hasari
+    // Patlama ayarlari (1 TNT = guc 4.0)
     private static final float TNT_POWER = 4.0F;
-    private static final float TNT_DAMAGE_MULT = 15.0F;
+    // Tek silah: alan 1 TNT, hasar 15 TNT
+    private static final float SINGLE_DAMAGE_MULT = 15.0F;
+    // Iki silah: alan 3 TNT (yaricap 3 kat), hasar 35 TNT
+    private static final float DUAL_AREA_MULT = 3.0F;
+    private static final float DUAL_DAMAGE_MULT = 35.0F;
     private BlockEntityWithoutLevelRenderer renderer;
     @OnlyIn(Dist.CLIENT)
     private static LaserShootSound shootSnd;
@@ -126,14 +130,14 @@ public class LaserGunItem extends Item implements GeoItem {
         boolean o = p.getOffhandItem().getItem() instanceof LaserGunItem;
         double mainOff = p.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT ? 0.35 : -0.35;
         if (m && o) {
-            boolean exploded = fire(l, p, mainOff, canExplode);
-            fire(l, p, -mainOff, canExplode && !exploded);
+            boolean exploded = fire(l, p, mainOff, canExplode, true);
+            fire(l, p, -mainOff, canExplode && !exploded, true);
         } else {
-            fire(l, p, o ? -mainOff : mainOff, canExplode);
+            fire(l, p, o ? -mainOff : mainOff, canExplode, false);
         }
     }
 
-    private boolean fire(Level l, Player p, double off, boolean canExplode) {
+    private boolean fire(Level l, Player p, double off, boolean canExplode, boolean dual) {
         Vec3 eye = p.getEyePosition();
         Vec3 look = p.getLookAngle();
         double yawRad = Math.toRadians(p.getYRot());
@@ -174,16 +178,19 @@ public class LaserGunItem extends Item implements GeoItem {
             if (canExplode) {
                 exploded = true;
                 p.getPersistentData().putLong("st_beta_last_exp", l.getGameTime());
-                l.explode(p, hit.x, hit.y, hit.z, TNT_POWER, false, Level.ExplosionInteraction.NONE);
-                double reach = TNT_POWER * 2.0;
+                float power = dual ? TNT_POWER * DUAL_AREA_MULT : TNT_POWER;
+                float dmgMult = dual ? DUAL_DAMAGE_MULT : SINGLE_DAMAGE_MULT;
+                l.explode(p, hit.x, hit.y, hit.z, power, false, Level.ExplosionInteraction.NONE);
+                double reach = power * 2.0;
+                double tntScale = TNT_POWER * 2.0; // hasar hep 1 TNT'nin hasarina gore hesaplanir
                 for (LivingEntity near : l.getEntitiesOfClass(LivingEntity.class, new AABB(hit, hit).inflate(reach))) {
                     if (near == p) continue;
                     double d = Math.sqrt(near.distanceToSqr(hit)) / reach;
                     if (d > 1.0) continue;
                     double impact = (1.0 - d) * Explosion.getSeenPercent(hit, near);
-                    float tnt = (float) ((int) ((impact * impact + impact) / 2.0 * 7.0 * reach + 1.0));
+                    float tnt = (float) ((int) ((impact * impact + impact) / 2.0 * 7.0 * tntScale + 1.0));
                     near.invulnerableTime = 0;
-                    near.hurt(l.damageSources().explosion(p, p), tnt * TNT_DAMAGE_MULT);
+                    near.hurt(l.damageSources().explosion(p, p), tnt * dmgMult);
                 }
             }
         }
