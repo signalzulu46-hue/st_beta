@@ -11,6 +11,12 @@ import net.minecraft.world.item.ItemStack;
 
 public class ClientArmEvents {
 
+    // Mod acilirken cagrilir. Bu cagri sinifi (ve asagidaki ozel kol pozunu) oyun
+    // oyuncu modelini cizmeye baslamadan ONCE olusturur. Gec olusturulursa
+    // Minecraft'in kol pozu tablosu eski boyutta kalir ve oyun coker.
+    public static void init() {
+    }
+
     // Zombi gibi duz ileri uzanan, sabit kollar. Sadece bakilan yone gore doner.
     // Ates ederken Minecraft sadece kullanilan elin kolunu hareket ettirir,
     // o yuzden silah tutan HER iki kolu da burada ayarliyoruz.

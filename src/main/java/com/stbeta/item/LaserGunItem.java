@@ -122,19 +122,18 @@ public class LaserGunItem extends Item implements GeoItem {
         long now = l.getGameTime();
         long lastExp = p.getPersistentData().getLong("st_beta_last_exp");
         boolean canExplode = (now - lastExp >= 100L);
-        if (canExplode) p.getPersistentData().putLong("st_beta_last_exp", now);
         boolean m = p.getMainHandItem().getItem() instanceof LaserGunItem;
         boolean o = p.getOffhandItem().getItem() instanceof LaserGunItem;
         double mainOff = p.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT ? 0.35 : -0.35;
         if (m && o) {
-            fire(l, p, mainOff, canExplode);
-            fire(l, p, -mainOff, false);
+            boolean exploded = fire(l, p, mainOff, canExplode);
+            fire(l, p, -mainOff, canExplode && !exploded);
         } else {
             fire(l, p, o ? -mainOff : mainOff, canExplode);
         }
     }
 
-    private void fire(Level l, Player p, double off, boolean canExplode) {
+    private boolean fire(Level l, Player p, double off, boolean canExplode) {
         Vec3 eye = p.getEyePosition();
         Vec3 look = p.getLookAngle();
         double yawRad = Math.toRadians(p.getYRot());
@@ -150,6 +149,7 @@ public class LaserGunItem extends Item implements GeoItem {
             0.35F
         );
         boolean ok = bh.getType() != HitResult.Type.MISS;
+        boolean exploded = false;
         if (eh != null && eye.distanceToSqr(eh.getLocation()) < eye.distanceToSqr(hit)) {
             hit = eh.getLocation();
             ok = true;
@@ -172,6 +172,8 @@ public class LaserGunItem extends Item implements GeoItem {
                 l.setBlockAndUpdate(fp, BaseFireBlock.getState(l, fp));
             }
             if (canExplode) {
+                exploded = true;
+                p.getPersistentData().putLong("st_beta_last_exp", l.getGameTime());
                 l.explode(p, hit.x, hit.y, hit.z, TNT_POWER, false, Level.ExplosionInteraction.NONE);
                 double reach = TNT_POWER * 2.0;
                 for (LivingEntity near : l.getEntitiesOfClass(LivingEntity.class, new AABB(hit, hit).inflate(reach))) {
@@ -185,6 +187,7 @@ public class LaserGunItem extends Item implements GeoItem {
                 }
             }
         }
+        return exploded;
     }
 
     @Override
@@ -206,8 +209,18 @@ public class LaserGunItem extends Item implements GeoItem {
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>(this, "controller", 2, state -> {
+            net.minecraft.world.item.ItemDisplayContext ctx =
+                    state.getData(software.bernie.geckolib.constant.DataTickets.ITEM_RENDER_PERSPECTIVE);
+            ItemStack rendered = state.getData(software.bernie.geckolib.constant.DataTickets.ITEMSTACK);
             Player p = net.minecraft.client.Minecraft.getInstance().player;
-            boolean shooting = p != null && p.isUsingItem() && p.getUseItem().getItem() instanceof LaserGunItem;
+            // Sadece oyuncunun elindeki silah (1. ve 3. bakis). Envanter, bar ve yerdeki silahta lazer cizgisi cikmasin.
+            boolean inHand = ctx == net.minecraft.world.item.ItemDisplayContext.FIRST_PERSON_RIGHT_HAND
+                    || ctx == net.minecraft.world.item.ItemDisplayContext.FIRST_PERSON_LEFT_HAND
+                    || ctx == net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_RIGHT_HAND
+                    || ctx == net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_LEFT_HAND;
+            boolean shooting = inHand && p != null && rendered != null
+                    && p.isUsingItem() && p.getUseItem().getItem() instanceof LaserGunItem
+                    && (rendered == p.getMainHandItem() || rendered == p.getOffhandItem());
             return state.setAndContinue(software.bernie.geckolib.core.animation.RawAnimation.begin().thenLoop(shooting ? "shoot" : "idle"));
         }));
     }

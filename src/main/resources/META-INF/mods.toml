@@ -38,7 +38,7 @@ Mod daha gelistirme asamasindadir. Yeni haberler icin YouTube kanalina (https://
 
 [[dependencies.st_beta]]
     modId="bbs"
-    mandatory=true
+    mandatory=false
     versionRange="[1.0,)"
     ordering="NONE"
     side="BOTH"
