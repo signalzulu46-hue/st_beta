@@ -1,6 +1,12 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/cube",
   "textures": {
-    "all": "st_beta:block/kirmizi_maden"
+    "particle": "st_beta:block/kirmizi_maden_yan1",
+    "down": "st_beta:block/kirmizi_maden_ust",
+    "up": "st_beta:block/kirmizi_maden_ust",
+    "north": "st_beta:block/kirmizi_maden_yan1",
+    "south": "st_beta:block/kirmizi_maden_yan1",
+    "east": "st_beta:block/kirmizi_maden_yan2",
+    "west": "st_beta:block/kirmizi_maden_yan2"
   }
 }

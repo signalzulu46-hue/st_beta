@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": {
+    "item": "st_beta:kirmizi_maden"
+  },
+  "result": "st_beta:kirmizi_kristal",
+  "experience": 1.0,
+  "cookingtime": 200
+}
