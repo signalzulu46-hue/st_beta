@@ -37,6 +37,12 @@ import software.bernie.geckolib.core.animation.AnimationController;
 import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.TooltipFlag;
+
+import java.util.List;
 import java.util.function.Consumer;
 
 public class LaserGunItem extends Item implements GeoItem {
@@ -57,6 +63,44 @@ public class LaserGunItem extends Item implements GeoItem {
 
     public LaserGunItem(Properties properties) {
         super(properties);
+    }
+
+    // ---- Enerji sistemi ----
+    public static final String ENERGY_TAG = "st_beta_energy";
+    public static final float MAX_ENERGY = 100.0F;
+    // Ates ederken tick basina harcanan enerji (%). 0.2 => surekli atesle yaklasik 25 saniye
+    private static final float ENERGY_DRAIN_PER_TICK = 0.2F;
+
+    public static float getEnergy(ItemStack stack) {
+        CompoundTag tag = stack.getTag();
+        if (tag == null || !tag.contains(ENERGY_TAG)) {
+            return MAX_ENERGY; // eski silahlar dolu sayilir
+        }
+        return Mth.clamp(tag.getFloat(ENERGY_TAG), 0.0F, MAX_ENERGY);
+    }
+
+    public static void setEnergy(ItemStack stack, float value) {
+        stack.getOrCreateTag().putFloat(ENERGY_TAG, Mth.clamp(value, 0.0F, MAX_ENERGY));
+    }
+
+    @Override
+    public boolean isBarVisible(ItemStack stack) {
+        return getEnergy(stack) < MAX_ENERGY;
+    }
+
+    @Override
+    public int getBarWidth(ItemStack stack) {
+        return Math.round(13.0F * getEnergy(stack) / MAX_ENERGY);
+    }
+
+    @Override
+    public int getBarColor(ItemStack stack) {
+        return 0xFFE000;
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
+        tooltip.add(Component.translatable("tooltip.st_beta.energy", Math.round(getEnergy(stack))));
     }
 
     @Override
@@ -103,6 +147,11 @@ public class LaserGunItem extends Item implements GeoItem {
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level l, Player p, InteractionHand h) {
+        ItemStack held = p.getItemInHand(h);
+        // Enerji yoksa ates baslamaz (diger elde dolu silah varsa Minecraft onu dener)
+        if (getEnergy(held) <= 0.0F && !p.getAbilities().instabuild) {
+            return InteractionResultHolder.pass(held);
+        }
         // Zaten kullaniliyorsa (iki silahta ikinci el) tekrar baslatma
         if (!p.isUsingItem()) {
             if (l.isClientSide) {
@@ -127,14 +176,25 @@ public class LaserGunItem extends Item implements GeoItem {
         long now = l.getGameTime();
         long lastExp = p.getPersistentData().getLong("st_beta_last_exp");
         boolean canExplode = (now - lastExp >= 100L);
-        boolean m = p.getMainHandItem().getItem() instanceof LaserGunItem;
-        boolean o = p.getOffhandItem().getItem() instanceof LaserGunItem;
+        boolean creative = p.getAbilities().instabuild;
+        ItemStack mainStack = p.getMainHandItem();
+        ItemStack offStack = p.getOffhandItem();
+        boolean m = mainStack.getItem() instanceof LaserGunItem && (creative || getEnergy(mainStack) > 0.0F);
+        boolean o = offStack.getItem() instanceof LaserGunItem && (creative || getEnergy(offStack) > 0.0F);
+        if (!m && !o) {
+            p.stopUsingItem();
+            return;
+        }
+        if (!creative) {
+            if (m) setEnergy(mainStack, getEnergy(mainStack) - ENERGY_DRAIN_PER_TICK);
+            if (o) setEnergy(offStack, getEnergy(offStack) - ENERGY_DRAIN_PER_TICK);
+        }
         double mainOff = p.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT ? 0.35 : -0.35;
         if (m && o) {
             boolean exploded = fire(l, p, mainOff, canExplode, true);
             fire(l, p, -mainOff, canExplode && !exploded, true);
         } else {
-            fire(l, p, o ? -mainOff : mainOff, canExplode, false);
+            fire(l, p, m ? mainOff : -mainOff, canExplode, false);
         }
     }
 
@@ -231,16 +291,14 @@ public class LaserGunItem extends Item implements GeoItem {
         controllers.add(new AnimationController<>(this, "controller", 2, state -> {
             net.minecraft.world.item.ItemDisplayContext ctx =
                     state.getData(software.bernie.geckolib.constant.DataTickets.ITEM_RENDER_PERSPECTIVE);
-            ItemStack rendered = state.getData(software.bernie.geckolib.constant.DataTickets.ITEMSTACK);
             Player p = net.minecraft.client.Minecraft.getInstance().player;
             // Sadece oyuncunun elindeki silah (1. ve 3. bakis). Envanter, bar ve yerdeki silahta lazer cizgisi cikmasin.
             boolean inHand = ctx == net.minecraft.world.item.ItemDisplayContext.FIRST_PERSON_RIGHT_HAND
                     || ctx == net.minecraft.world.item.ItemDisplayContext.FIRST_PERSON_LEFT_HAND
                     || ctx == net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_RIGHT_HAND
                     || ctx == net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_LEFT_HAND;
-            boolean shooting = inHand && p != null && rendered != null
-                    && p.isUsingItem() && p.getUseItem().getItem() instanceof LaserGunItem
-                    && (rendered == p.getMainHandItem() || rendered == p.getOffhandItem());
+            boolean shooting = inHand && p != null
+                    && p.isUsingItem() && p.getUseItem().getItem() instanceof LaserGunItem;
             return state.setAndContinue(software.bernie.geckolib.core.animation.RawAnimation.begin().thenLoop(shooting ? "shoot" : "idle"));
         }));
     }

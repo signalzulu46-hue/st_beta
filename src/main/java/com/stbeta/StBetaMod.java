@@ -1,6 +1,7 @@
 package com.stbeta;
 
 import com.stbeta.client.ClientArmEvents;
+import com.stbeta.init.ModBlocks;
 import com.stbeta.init.ModCreativeTabs;
 import com.stbeta.init.ModItems;
 import com.stbeta.init.ModSounds;
@@ -20,6 +21,7 @@ public class StBetaMod {
         IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
 
         GeckoLib.initialize();
+        ModBlocks.register(modEventBus);
         ModItems.register(modEventBus);
         ModCreativeTabs.register(modEventBus);
         ModSounds.register(modEventBus);

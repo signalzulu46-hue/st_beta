@@ -1,3 +1,7 @@
 {
-  "item.st_beta.silah": "Astro K9 Lazer"
+  "item.st_beta.silah": "Astro K9 Lazer",
+  "item.st_beta.kirmizi_kristal": "Kırmızı Kristal",
+  "item.st_beta.kirmizi_cekirdek": "Kırmızı Çekirdek",
+  "block.st_beta.kirmizi_maden": "Kırmızı Maden",
+  "tooltip.st_beta.energy": "Enerji: %s%%"
 }

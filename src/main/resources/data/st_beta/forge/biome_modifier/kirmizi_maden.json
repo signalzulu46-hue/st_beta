@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#minecraft:is_nether",
+  "features": "st_beta:kirmizi_maden",
+  "step": "underground_ores"
+}

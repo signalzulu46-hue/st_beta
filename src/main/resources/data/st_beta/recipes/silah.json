@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "NNC",
+    "NBD",
+    "OOC"
+  ],
+  "key": {
+    "N": {
+      "item": "minecraft:netherite_block"
+    },
+    "C": {
+      "item": "st_beta:kirmizi_cekirdek"
+    },
+    "B": {
+      "item": "minecraft:beacon"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "O": {
+      "item": "minecraft:obsidian"
+    }
+  },
+  "result": {
+    "item": "st_beta:silah",
+    "count": 1,
+    "nbt": {
+      "st_beta_energy": 0.0
+    }
+  }
+}

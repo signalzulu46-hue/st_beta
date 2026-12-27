@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "OIO",
+    "IKI",
+    "OIO"
+  ],
+  "key": {
+    "O": {
+      "item": "minecraft:obsidian"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "K": {
+      "item": "st_beta:kirmizi_kristal"
+    }
+  },
+  "result": {
+    "item": "st_beta:kirmizi_cekirdek",
+    "count": 1
+  }
+}
