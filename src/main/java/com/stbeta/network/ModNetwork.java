@@ -1,0 +1,27 @@
+package com.stbeta.network;
+
+import com.stbeta.StBetaMod;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.simple.SimpleChannel;
+
+public class ModNetwork {
+
+    private static final String PROTOCOL = "1";
+
+    public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
+            new ResourceLocation(StBetaMod.MOD_ID, "main"),
+            () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
+
+    private static boolean registered = false;
+
+    public static void register() {
+        if (registered) {
+            return;
+        }
+        registered = true;
+        int id = 0;
+        CHANNEL.registerMessage(id++, SlotClickPacket.class, SlotClickPacket::encode, SlotClickPacket::decode, SlotClickPacket::handle);
+        CHANNEL.registerMessage(id++, SyncPacket.class, SyncPacket::encode, SyncPacket::decode, SyncPacket::handle);
+    }
+}

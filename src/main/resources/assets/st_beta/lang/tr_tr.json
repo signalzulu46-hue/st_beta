@@ -3,5 +3,16 @@
   "item.st_beta.kirmizi_kristal": "Kırmızı Kristal",
   "item.st_beta.kirmizi_cekirdek": "Kırmızı Çekirdek",
   "block.st_beta.kirmizi_maden": "Kırmızı Maden",
-  "tooltip.st_beta.energy": "Enerji: %s%%"
+  "tooltip.st_beta.energy": "Enerji: %s%%",
+  "item.st_beta.jetpack": "Jetpack",
+  "tooltip.st_beta.jetpack_fuel": "Yakıt: %s%%",
+  "tooltip.st_beta.jetpack_left": "Sol lazer: %s%%",
+  "tooltip.st_beta.jetpack_right": "Sağ lazer: %s%%",
+  "tooltip.st_beta.jetpack_hint": "Eline al ve tıkla: giy. Eğilip tıkla: lazerleri sök.",
+  "msg.st_beta.jetpack_on": "Jetpack giyildi",
+  "msg.st_beta.slot_full": "Jetpack yuvası dolu",
+  "msg.st_beta.mounted": "Lazer boruya takıldı",
+  "msg.st_beta.pipe_full": "Bu boruda zaten lazer var",
+  "msg.st_beta.unmounted": "Lazerler söküldü",
+  "msg.st_beta.no_fuel": "Yakıtın yok! Örste lav kovasıyla doldur"
 }

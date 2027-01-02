@@ -5,6 +5,7 @@ import com.stbeta.init.ModBlocks;
 import com.stbeta.init.ModCreativeTabs;
 import com.stbeta.init.ModItems;
 import com.stbeta.init.ModSounds;
+import com.stbeta.network.ModNetwork;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.DistExecutor;
@@ -21,6 +22,7 @@ public class StBetaMod {
         IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
 
         GeckoLib.initialize();
+        ModNetwork.register();
         ModBlocks.register(modEventBus);
         ModItems.register(modEventBus);
         ModCreativeTabs.register(modEventBus);

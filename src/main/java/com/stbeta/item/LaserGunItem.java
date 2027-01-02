@@ -103,6 +103,15 @@ public class LaserGunItem extends Item implements GeoItem {
         tooltip.add(Component.translatable("tooltip.st_beta.energy", Math.round(getEnergy(stack))));
     }
 
+    // Egilip sol tik: giyilen jetpack'in (elin tarafindaki) borusuna tak
+    @Override
+    public boolean onEntitySwing(ItemStack stack, LivingEntity entity) {
+        if (entity instanceof net.minecraft.server.level.ServerPlayer sp && sp.isShiftKeyDown()) {
+            return com.stbeta.jetpack.JetpackData.tryMountGun(sp, stack);
+        }
+        return false;
+    }
+
     @Override
     public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
         return false;

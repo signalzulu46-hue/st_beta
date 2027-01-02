@@ -1,5 +1,6 @@
 package com.stbeta.init;
 
+import com.stbeta.item.JetpackItem;
 import com.stbeta.item.LaserGunItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -17,6 +18,9 @@ public class ModItems {
 
     public static final RegistryObject<Item> SILAH = ITEMS.register("silah",
             () -> new LaserGunItem(new Item.Properties().stacksTo(1)));
+
+    public static final RegistryObject<Item> JETPACK = ITEMS.register("jetpack",
+            () -> new JetpackItem(new Item.Properties().stacksTo(1)));
 
     public static final RegistryObject<Item> KIRMIZI_MADEN = ITEMS.register("kirmizi_maden",
             () -> new BlockItem(ModBlocks.KIRMIZI_MADEN.get(), new Item.Properties()));

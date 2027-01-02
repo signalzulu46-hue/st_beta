@@ -18,6 +18,7 @@ public class ModCreativeTabs {
                     .title(Component.literal("ST Beta"))
                     .displayItems((parameters, output) -> {
                         output.accept(ModItems.SILAH.get());
+                        output.accept(ModItems.JETPACK.get());
                         output.accept(ModItems.KIRMIZI_MADEN.get());
                         output.accept(ModItems.KIRMIZI_KRISTAL.get());
                         output.accept(ModItems.KIRMIZI_CEKIRDEK.get());

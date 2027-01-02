@@ -3,5 +3,16 @@
   "item.st_beta.kirmizi_kristal": "Red Crystal",
   "item.st_beta.kirmizi_cekirdek": "Red Core",
   "block.st_beta.kirmizi_maden": "Red Ore",
-  "tooltip.st_beta.energy": "Energy: %s%%"
+  "tooltip.st_beta.energy": "Energy: %s%%",
+  "item.st_beta.jetpack": "Jetpack",
+  "tooltip.st_beta.jetpack_fuel": "Fuel: %s%%",
+  "tooltip.st_beta.jetpack_left": "Left laser: %s%%",
+  "tooltip.st_beta.jetpack_right": "Right laser: %s%%",
+  "tooltip.st_beta.jetpack_hint": "Hold and click to wear. Sneak and click to remove lasers.",
+  "msg.st_beta.jetpack_on": "Jetpack equipped",
+  "msg.st_beta.slot_full": "Jetpack slot is full",
+  "msg.st_beta.mounted": "Laser mounted on the pipe",
+  "msg.st_beta.pipe_full": "This pipe already has a laser",
+  "msg.st_beta.unmounted": "Lasers removed",
+  "msg.st_beta.no_fuel": "Out of fuel! Refill with a lava bucket on an anvil"
 }
